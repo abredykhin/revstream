@@ -1,0 +1,27 @@
+{
+  "projects": [
+    {
+      "slug": "acme-app",
+      "id": "proj_example_01",
+      "name": "Acme App",
+      "accent": "#38bdf8",
+      "group": "ios",
+      "products": {
+        "com.example.acme.pro.monthly": "Acme Pro Monthly",
+        "com.example.acme.pro.yearly": "Acme Pro Yearly",
+        "com.example.acme.pro.lifetime": "Acme Pro Lifetime"
+      }
+    },
+    {
+      "slug": "widget-pro",
+      "id": "proj_example_02",
+      "name": "Widget Pro",
+      "accent": "#34d399",
+      "group": "ios",
+      "products": {
+        "com.example.widgetpro.yearly": "Widget Pro Yearly",
+        "com.example.widgetpro.lifetime": "Widget Pro Lifetime"
+      }
+    }
+  ]
+}
