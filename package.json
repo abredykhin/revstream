@@ -5,9 +5,10 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "typecheck": "tsc -p tsconfig.worker.json --noEmit",
+    "build:client": "esbuild src/client/app.ts --bundle --format=esm --target=es2022 --minify --outfile=public/app.js",
+    "dev": "npm run build:client && wrangler dev",
+    "deploy": "npm run build:client && wrangler deploy",
+    "typecheck": "tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.client.json --noEmit",
     "test": "vitest run",
     "db:migrate:local": "wrangler d1 migrations apply revstream-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply revstream-db --remote"
@@ -21,7 +22,7 @@
     "@types/node": "^22.10.0",
     "esbuild": "^0.25.0",
     "typescript": "^5.8.2",
-    "vitest": "^3.2.4",
+    "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
   }
 }

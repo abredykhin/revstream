@@ -10,6 +10,11 @@
       "custom_domain": true
     }
   ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/webhook/*"]
+  },
   "d1_databases": [
     {
       "binding": "DB",
@@ -24,6 +29,9 @@
     "OWNER_EMAIL": "owner@example.com",
     "PUBLIC_URL": "https://revstream.example.com",
     "DEFAULT_TIMEZONE": "America/Los_Angeles"
+  },
+  "triggers": {
+    "crons": ["*/15 * * * *"]
   },
   "observability": {
     "enabled": true,

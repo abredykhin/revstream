@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#080a0f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>RevStream</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div id="loading-view" class="center-shell">
+      <div class="auth-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="muted">Connecting to stream...</p>
+      </div>
+    </div>
+
+    <!-- First-time Passkey Setup View -->
+    <main id="setup-view" class="center-shell" hidden>
+      <section class="auth-card" aria-labelledby="setup-heading">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+        </div>
+        <h1 id="setup-heading">Set up Touch ID / Face ID</h1>
+        <p class="muted">
+          Register a passkey to lock your live RevenueCat transaction stream. Once enrolled, this one-time setup token stops working.
+        </p>
+        <form id="setup-form" class="stack-md">
+          <div class="field">
+            <label for="setup-token-input">One-time setup token</label>
+            <input
+              id="setup-token-input"
+              name="setupToken"
+              type="password"
+              autocomplete="off"
+              required
+              placeholder="Paste setup token"
+            />
+          </div>
+          <div class="field">
+            <label for="setup-device-name">Device label (optional)</label>
+            <input
+              id="setup-device-name"
+              name="deviceName"
+              type="text"
+              maxlength="60"
+              placeholder="MacBook Touch ID"
+            />
+          </div>
+          <p id="setup-error" class="error-banner" role="alert" hidden></p>
+          <button id="setup-submit-btn" type="submit" class="btn btn-primary btn-lg">
+            Register Touch ID / Face ID
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <!-- Returning Sign-in View -->
+    <main id="login-view" class="center-shell" hidden>
+      <section class="auth-card" aria-labelledby="signin-heading">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+        </div>
+        <h1 id="signin-heading">RevStream</h1>
+        <p class="muted" id="signin-desc">
+          Sign in with your passkey (Touch ID or Face ID) to view live transactions and user growth across your configured apps.
+        </p>
+        <form id="login-form" class="stack-md">
+          <div class="field sr-only-autofill">
+            <label for="passkey-username">Account</label>
+            <input
+              id="passkey-username"
+              type="text"
+              name="username"
+              aria-describedby="signin-desc"
+              autocomplete="username webauthn"
+              autofocus
+              placeholder="owner@example.com"
+            />
+          </div>
+          <p id="login-error" class="error-banner" role="alert" hidden></p>
+          <button id="login-passkey-btn" type="button" class="btn btn-primary btn-lg">
+            Sign in with Touch ID / Face ID
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <!-- Main Dashboard View -->
+    <div id="app-view" class="app-shell" hidden>
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="topbar-left">
+            <div class="brand-inline">
+              <img class="brand-logo" src="/favicon.svg" alt="" width="24" height="24" />
+              <h1>RevStream</h1>
+            </div>
+            <button
+              id="live-status-btn"
+              type="button"
+              class="live-pill"
+              aria-pressed="true"
+              title="Toggle 15-second live polling"
+            >
+              <span class="live-dot" id="live-dot" aria-hidden="true"></span>
+              <span id="live-pill-label">Live</span>
+              <span class="live-sep" aria-hidden="true">·</span>
+              <span id="last-updated" class="live-updated">Updating...</span>
+            </button>
+            <button
+              id="metrics-sync-pill"
+              type="button"
+              class="sync-chip"
+              title="User &amp; trial metrics sync status (click to configure)"
+              hidden
+            ></button>
+          </div>
+
+          <div class="topbar-actions">
+            <button id="refresh-btn" type="button" class="btn btn-ghost btn-sm" title="Refresh now (R)">
+              <svg class="btn-icon" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 10a7 7 0 1 1-2.05-4.95L17 7" />
+                <path d="M17 3v4h-4" />
+              </svg>
+              <span>Refresh</span>
+            </button>
+            <button id="export-btn" type="button" class="btn btn-ghost btn-sm">
+              <svg class="btn-icon" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 3v9" />
+                <path d="M6.5 8.5L10 12l3.5-3.5" />
+                <path d="M4 15.5h12" />
+              </svg>
+              <span>Export</span>
+            </button>
+            <button id="settings-btn" type="button" class="btn btn-ghost btn-sm">
+              <svg class="btn-icon" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="10" cy="10" r="3" />
+                <path d="M10 2.5v2M10 15.5v2M3.5 10h2M14.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" />
+              </svg>
+              <span>Settings</span>
+            </button>
+            <button id="logout-btn" type="button" class="btn btn-ghost btn-sm">Sign out</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- Overview Header + Date Range + Single-Row Project Filter Strip -->
+        <section class="overview-header" aria-label="Dashboard scope">
+          <div class="overview-title-row">
+            <div class="overview-title-left">
+              <h2 class="overview-heading">Overview</h2>
+              <span id="scope-summary" class="scope-summary muted"></span>
+            </div>
+
+            <div class="overview-controls">
+              <div class="range-pills" role="group" aria-label="Date range">
+                <button type="button" class="pill active" data-range="today">Today</button>
+                <button type="button" class="pill" data-range="yesterday">Yesterday</button>
+                <button type="button" class="pill" data-range="7d">7 Days</button>
+                <button type="button" class="pill" data-range="30d">30 Days</button>
+                <button type="button" class="pill" data-range="all">All Time</button>
+                <button type="button" class="pill" data-range="custom">Custom</button>
+              </div>
+
+              <div id="custom-date-wrap" class="custom-dates" hidden>
+                <label for="date-from" class="sr-only">From date</label>
+                <input type="date" id="date-from" />
+                <span class="muted small">to</span>
+                <label for="date-to" class="sr-only">To date</label>
+                <input type="date" id="date-to" />
+              </div>
+
+              <button id="clear-filters-btn" type="button" class="btn btn-secondary btn-sm" hidden>
+                Clear filters
+              </button>
+            </div>
+          </div>
+
+          <!-- Clean Single-Row Project Filter Strip (matches native RC) -->
+          <div id="app-chips" class="app-chips" role="group" aria-label="Filter by project"></div>
+        </section>
+
+        <!-- 6 Native-RC-Style Overview Metric Cards (3x2 Grid, Each With Its Own Clean Sparkline) -->
+        <section class="overview-grid" aria-label="Key metrics overview">
+          <!-- 1. Active Trials -->
+          <article class="metric-card" data-metric-filter="trial" id="card-trials">
+            <div class="metric-card-head">
+              <div class="metric-title-wrap">
+                <span class="metric-icon is-amber" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4.5 2.5h7M4.5 13.5h7M5.5 2.5v2.2c0 .9.5 1.7 1.3 2.2l1.2.8 1.2-.8c.8-.5 1.3-1.3 1.3-2.2V2.5M5.5 13.5v-2.2c0-.9.5-1.7 1.3-2.2l1.2-.8 1.2.8c.8.5 1.3 1.3 1.3 2.2v2.2" />
+                  </svg>
+                </span>
+                <h3 class="metric-title">Active Trials</h3>
+              </div>
+              <span class="metric-period" id="period-trials">In total</span>
+            </div>
+            <div class="metric-value-row">
+              <div class="metric-value" id="val-trials">0</div>
+              <div class="metric-sub" id="sub-trials">0 new today</div>
+            </div>
+            <div class="spark-tray" id="tray-trials">
+              <svg id="spark-trials" class="metric-spark" viewBox="0 0 360 92" role="img" aria-label="Active trials trend"></svg>
+              <div id="tip-trials" class="spark-tooltip" hidden></div>
+            </div>
+          </article>
+
+          <!-- 2. Active Subscriptions -->
+          <article class="metric-card" data-metric-filter="sub_paid" id="card-subs">
+            <div class="metric-card-head">
+              <div class="metric-title-wrap">
+                <span class="metric-icon is-emerald" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2.5" y="3.5" width="11" height="10" rx="2" />
+                    <path d="M5.5 2v2.5M10.5 2v2.5M2.5 6.8h11" />
+                  </svg>
+                </span>
+                <h3 class="metric-title">Active Subscriptions</h3>
+              </div>
+              <span class="metric-period" id="period-subs">In total</span>
+            </div>
+            <div class="metric-value-row">
+              <div class="metric-value" id="val-subs">0</div>
+              <div class="metric-sub" id="sub-subs">0 paid in range</div>
+            </div>
+            <div class="spark-tray" id="tray-subs">
+              <svg id="spark-subs" class="metric-spark" viewBox="0 0 360 92" role="img" aria-label="Active subscriptions trend"></svg>
+              <div id="tip-subs" class="spark-tooltip" hidden></div>
+            </div>
+          </article>
+
+          <!-- 3. MRR -->
+          <article class="metric-card" data-metric-filter="sub_paid" id="card-mrr">
+            <div class="metric-card-head">
+              <div class="metric-title-wrap">
+                <span class="metric-icon is-emerald" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M13 8a5 5 0 1 1-1.5-3.5L13 6" />
+                    <path d="M13 3v3h-3" />
+                  </svg>
+                </span>
+                <h3 class="metric-title">MRR</h3>
+              </div>
+              <span class="metric-period">Monthly Recurring</span>
+            </div>
+            <div class="metric-value-row">
+              <div class="metric-value" id="val-mrr">$0</div>
+              <div class="metric-sub" id="sub-mrr">0 active subs</div>
+            </div>
+            <div class="spark-tray" id="tray-mrr">
+              <svg id="spark-mrr" class="metric-spark" viewBox="0 0 360 92" role="img" aria-label="Monthly recurring revenue trend"></svg>
+              <div id="tip-mrr" class="spark-tooltip" hidden></div>
+            </div>
+          </article>
+
+          <!-- 4. Revenue -->
+          <article class="metric-card" data-metric-filter="revenue" id="card-revenue">
+            <div class="metric-card-head">
+              <div class="metric-title-wrap">
+                <span class="metric-icon is-emerald" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 2.2v11.6M10.8 4.8c0-1.1-1.2-1.8-2.8-1.8s-2.7.7-2.7 1.8c0 1.2 1.2 1.6 2.7 2 1.6.4 2.9.9 2.9 2.2 0 1.2-1.2 2-2.9 2-1.7 0-2.9-.8-2.9-2" />
+                  </svg>
+                </span>
+                <h3 class="metric-title">Revenue</h3>
+              </div>
+              <span class="metric-period" id="period-revenue">Today</span>
+            </div>
+            <div class="metric-value-row">
+              <div class="metric-value" id="val-revenue">$0.00</div>
+              <div class="metric-sub" id="sub-revenue">Net $0.00</div>
+            </div>
+            <div class="spark-tray" id="tray-revenue">
+              <svg id="spark-revenue" class="metric-spark" viewBox="0 0 360 92" role="img" aria-label="Revenue trend"></svg>
+              <div id="tip-revenue" class="spark-tooltip" hidden></div>
+            </div>
+          </article>
+
+          <!-- 5. New Customers -->
+          <article class="metric-card" data-metric-tab="portfolio" id="card-new-users">
+            <div class="metric-card-head">
+              <div class="metric-title-wrap">
+                <span class="metric-icon is-indigo" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="6.2" cy="5.2" r="2.4" />
+                    <path d="M2.2 13c.4-2.2 2-3.4 4-3.4s3.6 1.2 4 3.4M12.2 5.2v4M10.2 7.2h4" />
+                  </svg>
+                </span>
+                <h3 class="metric-title" id="title-new-users">New Customers</h3>
+              </div>
+              <span class="metric-period" id="period-new-users">Last 28 days</span>
+            </div>
+            <div class="metric-value-row">
+              <div class="metric-value" id="val-new-users">0</div>
+              <div class="metric-sub" id="sub-new-users">0 total</div>
+            </div>
+            <div class="spark-tray" id="tray-new-users">
+              <svg id="spark-new-users" class="metric-spark" viewBox="0 0 360 92" role="img" aria-label="New customers daily trend"></svg>
+              <div id="tip-new-users" class="spark-tooltip" hidden></div>
+            </div>
+          </article>
+
+          <!-- 6. Active Customers -->
+          <article class="metric-card" data-metric-tab="portfolio" id="card-active-users">
+            <div class="metric-card-head">
+              <div class="metric-title-wrap">
+                <span class="metric-icon is-indigo" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="8" cy="5.2" r="2.5" />
+                    <path d="M3.2 13c.6-2.3 2.4-3.5 4.8-3.5s4.2 1.2 4.8 3.5" />
+                  </svg>
+                </span>
+                <h3 class="metric-title" id="title-active-users">Active Customers</h3>
+              </div>
+              <span class="metric-period" id="period-active-users">Daily avg (7d)</span>
+            </div>
+            <div class="metric-value-row">
+              <div class="metric-value" id="val-active-users">0</div>
+              <div class="metric-sub" id="sub-active-users">Peak 0</div>
+            </div>
+            <div class="spark-tray" id="tray-active-users">
+              <svg id="spark-active-users" class="metric-spark" viewBox="0 0 360 92" role="img" aria-label="Daily active customers trend"></svg>
+              <div id="tip-active-users" class="spark-tooltip" hidden></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Primary Data Workspace: Recent Transactions (default, right below cards) + Apps Breakdown + Converting Soon -->
+        <section class="workspace-section" aria-label="Transactions and breakdown">
+          <div class="workspace-bar">
+            <div class="workspace-tablist" role="tablist" aria-label="Dashboard views">
+              <button type="button" role="tab" id="tab-transactions" class="workspace-tab" aria-selected="true">
+                <span>Recent transactions</span>
+                <span id="tx-count-badge" class="count-pill">0</span>
+              </button>
+              <button type="button" role="tab" id="tab-portfolio" class="workspace-tab" aria-selected="false">
+                <span>Apps breakdown</span>
+                <span id="portfolio-count-pill" class="count-pill">0</span>
+              </button>
+              <button type="button" role="tab" id="tab-converting" class="workspace-tab" aria-selected="false">
+                <span>Converting soon</span>
+                <span id="converting-count-pill" class="count-pill">0</span>
+              </button>
+            </div>
+
+            <div id="tx-toolbar-actions" class="table-header-actions">
+              <div class="select-wrap">
+                <label for="type-filter" class="sr-only">Event type</label>
+                <select id="type-filter">
+                  <option value="all">All types</option>
+                  <option value="revenue">Revenue only</option>
+                  <option value="lifetime">One Time</option>
+                  <option value="trial">Trials</option>
+                  <option value="sub_paid">Conversions &amp; Renewals</option>
+                  <option value="cancel_refund">Cancels &amp; Refunds</option>
+                </select>
+                <svg class="select-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 6l4 4 4-4" />
+                </svg>
+              </div>
+
+              <div class="search-wrap">
+                <svg class="search-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.5" />
+                  <path d="M10.5 10.5L14 14" />
+                </svg>
+                <label for="search-input" class="sr-only">Search transactions</label>
+                <input
+                  type="search"
+                  id="search-input"
+                  placeholder="Search user, product... (/)"
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+
+            <div id="insight-bar-meta" class="insight-bar-meta muted small" hidden></div>
+          </div>
+
+          <span id="tx-sort-status" class="sr-only" role="status"></span>
+
+          <!-- Tab 1: Recent Transactions (Native RC clean single-line layout) -->
+          <div role="tabpanel" id="panel-transactions" aria-labelledby="tab-transactions" class="table-card">
+            <div tabindex="0" role="region" aria-label="Recent transactions" class="table-wrapper">
+              <table id="tx-table" class="rc-tx-table">
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <div class="th-userid-head">
+                        <button
+                          id="toggle-mask-btn"
+                          type="button"
+                          class="eye-toggle-btn"
+                          aria-pressed="false"
+                          title="Show or mask full App User IDs"
+                          aria-label="Toggle full App User IDs"
+                        >
+                          <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M1.8 9s2.7-4.8 7.2-4.8S16.2 9 16.2 9s-2.7 4.8-7.2 4.8S1.8 9 1.8 9z" />
+                            <circle cx="9" cy="9" r="2.1" />
+                          </svg>
+                        </button>
+                        <span>App User ID</span>
+                      </div>
+                    </th>
+                    <th scope="col" class="col-center">Project</th>
+                    <th scope="col">Store</th>
+                    <th scope="col" data-sort-key="app">
+                      <button type="button" class="th-sort-btn" data-sort-col="app" aria-description="Sortable">
+                        <span>Product</span>
+                        <svg class="sort-icon" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 4.5L6 1.5l3 3M3 7.5l3 3 3-3" />
+                        </svg>
+                      </button>
+                    </th>
+                    <th scope="col" data-sort-key="time" aria-sort="descending">
+                      <button type="button" class="th-sort-btn" data-sort-col="time" aria-description="Sortable">
+                        <span>Purchased</span>
+                        <svg class="sort-icon" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 4.5L6 1.5l3 3M3 7.5l3 3 3-3" />
+                        </svg>
+                      </button>
+                    </th>
+                    <th scope="col">Expires</th>
+                    <th scope="col" class="num" data-sort-key="amount">
+                      <button type="button" class="th-sort-btn is-num" data-sort-col="amount" aria-description="Sortable">
+                        <span>Revenue</span>
+                        <svg class="sort-icon" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 4.5L6 1.5l3 3M3 7.5l3 3 3-3" />
+                        </svg>
+                      </button>
+                    </th>
+                    <th scope="col" data-sort-key="type">
+                      <button type="button" class="th-sort-btn" data-sort-col="type" aria-description="Sortable">
+                        <span>Type</span>
+                        <svg class="sort-icon" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 4.5L6 1.5l3 3M3 7.5l3 3 3-3" />
+                        </svg>
+                      </button>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="tx-tbody"></tbody>
+              </table>
+            </div>
+
+            <div id="empty-state" class="empty-state" hidden>
+              <p class="empty-title">No transactions in this range yet</p>
+              <p class="muted">
+                New production purchases, trials, and cancellations from your configured RevenueCat apps will stream here automatically.
+              </p>
+            </div>
+
+            <div id="load-more-bar" class="load-more-bar" hidden>
+              <button id="load-more-btn" type="button" class="btn btn-ghost">Load more</button>
+            </div>
+          </div>
+
+          <!-- Tab 2: Apps Breakdown -->
+          <div role="tabpanel" id="panel-portfolio" aria-labelledby="tab-portfolio" class="table-card" hidden>
+            <div tabindex="0" role="region" aria-label="Apps breakdown" class="portfolio-table-wrap">
+              <table id="portfolio-table" class="portfolio-table">
+                <thead>
+                  <tr>
+                    <th scope="col">App</th>
+                    <th scope="col">14d User Trend</th>
+                    <th scope="col" class="num">Total Users</th>
+                    <th scope="col" class="num">Avg Daily Active</th>
+                    <th scope="col">Active Pipeline</th>
+                    <th scope="col" class="num">Range Revenue</th>
+                  </tr>
+                </thead>
+                <tbody id="portfolio-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tab 3: Converting Soon -->
+          <div role="tabpanel" id="panel-converting" aria-labelledby="tab-converting" class="table-card" hidden>
+            <div id="converting-empty" class="empty-state compact-empty" hidden>
+              <p class="empty-title">No active free trials pending conversion</p>
+              <p class="muted">Uncancelled free trials with upcoming conversion dates will appear here in countdown order.</p>
+            </div>
+            <div id="converting-table-wrap" tabindex="0" role="region" aria-label="Trials converting soon" class="portfolio-table-wrap">
+              <table id="converting-table" class="portfolio-table">
+                <thead>
+                  <tr>
+                    <th scope="col">App &amp; Product</th>
+                    <th scope="col">Converts</th>
+                    <th scope="col" class="num">Est. Value</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Started</th>
+                  </tr>
+                </thead>
+                <tbody id="converting-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Transaction Detail Modal -->
+    <dialog id="tx-detail-dialog" class="modal modal-detail" aria-labelledby="tx-detail-title">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h2 id="tx-detail-title">Purchase Details</h2>
+        </div>
+        <button type="button" class="icon-close-btn" data-close-dialog aria-label="Close">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      </div>
+      <div id="tx-detail-body" class="modal-body"></div>
+    </dialog>
+
+    <!-- Settings Modal (RevenueCat Sync + Telegram + Passkeys) -->
+    <dialog id="settings-dialog" class="modal" aria-labelledby="settings-title">
+      <div class="modal-header">
+        <h2 id="settings-title">Settings</h2>
+        <button type="button" class="icon-close-btn" data-close-dialog aria-label="Close">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body stack-lg">
+        <section class="settings-section">
+          <div class="section-head">
+            <h3>RevenueCat Metrics Sync</h3>
+            <span id="rc-status-pill" class="status-pill">Checking...</span>
+          </div>
+          <p class="muted small" id="rc-help-text">
+            Syncs Daily Active Users, New Users, Total Users, Active Trials, Subscriptions, and MRR across your configured apps every 15 minutes via RevenueCat Charts v2.
+          </p>
+          <div class="tg-actions-row">
+            <div class="field inline-field">
+              <label for="rc-api-key">RevenueCat v2 Secret Key (Charts Read)</label>
+              <input id="rc-api-key" type="password" autocomplete="off" placeholder="sk_..." />
+            </div>
+            <button id="rc-save-btn" type="button" class="btn btn-primary">Save &amp; Sync</button>
+            <button id="rc-sync-btn" type="button" class="btn btn-ghost">Sync now</button>
+          </div>
+          <span id="rc-feedback" class="small muted" role="status"></span>
+        </section>
+
+        <hr class="divider" />
+
+        <section class="settings-section">
+          <div class="section-head">
+            <h3>Telegram Alerts</h3>
+            <span id="tg-status-pill" class="status-pill">Checking...</span>
+          </div>
+          <p class="muted small" id="tg-help-text">
+            Instant Telegram messages with today's running totals whenever matching events arrive.
+          </p>
+
+          <div class="tg-actions-row">
+            <div class="field inline-field">
+              <label for="tg-chat-id">Chat ID</label>
+              <input id="tg-chat-id" type="text" placeholder="Auto-detect after /start" />
+            </div>
+            <button id="tg-detect-btn" type="button" class="btn btn-ghost">Detect from /start</button>
+            <button id="tg-test-btn" type="button" class="btn btn-ghost">Send test</button>
+          </div>
+
+          <div class="checkbox-grid" id="tg-prefs-grid">
+            <label class="check-item"><input type="checkbox" id="pref-enabled" /> Alerts enabled</label>
+            <label class="check-item"><input type="checkbox" id="pref-new_trial" /> New trials</label>
+            <label class="check-item"><input type="checkbox" id="pref-lifetime" /> One-time / lifetime</label>
+            <label class="check-item"><input type="checkbox" id="pref-paid_initial" /> Paid initial purchases</label>
+            <label class="check-item"><input type="checkbox" id="pref-trial_conversion" /> Trial conversions</label>
+            <label class="check-item"><input type="checkbox" id="pref-renewal" /> Renewals</label>
+            <label class="check-item"><input type="checkbox" id="pref-refund" /> Refunds</label>
+            <label class="check-item"><input type="checkbox" id="pref-cancellation" /> Cancellations</label>
+            <label class="check-item"><input type="checkbox" id="pref-billing_issue" /> Billing issues</label>
+          </div>
+
+          <div class="field">
+            <label for="pref-timezone">Timezone for "Today" summary in Telegram</label>
+            <input id="pref-timezone" type="text" value="America/Los_Angeles" />
+          </div>
+
+          <div class="row-between">
+            <span id="tg-feedback" class="small muted" role="status"></span>
+            <button id="tg-save-btn" type="button" class="btn btn-primary">Save Telegram settings</button>
+          </div>
+        </section>
+
+        <hr class="divider" />
+
+        <section class="settings-section">
+          <div class="section-head">
+            <h3>Passkeys (Touch ID / Face ID)</h3>
+            <button id="add-passkey-btn" type="button" class="btn btn-ghost btn-sm">Add passkey</button>
+          </div>
+          <p class="muted small">
+            Passkeys stored in iCloud Keychain sync automatically across your Mac and iPhone. You can also enroll backup devices here.
+          </p>
+          <div id="passkey-list" class="passkey-list"></div>
+          <p id="passkey-feedback" class="small muted" role="status"></p>
+        </section>
+      </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

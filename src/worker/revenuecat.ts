@@ -297,7 +297,7 @@ export async function handleRevenueCatWebhook(
   }
 
   const rawText = await request.text();
-  if (rawText.length > MAX_WEBHOOK_BYTES) {
+  if (new TextEncoder().encode(rawText).byteLength > MAX_WEBHOOK_BYTES) {
     return Response.json({ error: "Payload too large" }, { status: 413 });
   }
 
