@@ -1,0 +1,25 @@
+{
+  "projects": [
+    {
+      "slug": "acme-ios",
+      "id": "proj_example_01",
+      "name": "Acme iOS",
+      "accent": "#38bdf8",
+      "group": "mobile",
+      "products": {
+        "com.example.acme.pro.annual": "Pro Annual",
+        "com.example.acme.pro.lifetime": "Pro Lifetime"
+      }
+    },
+    {
+      "slug": "pulse-notes",
+      "id": "proj_example_02",
+      "name": "Pulse Notes",
+      "accent": "#34d399",
+      "group": "mobile",
+      "products": {
+        "com.example.pulse.monthly": "Monthly Pro"
+      }
+    }
+  ]
+}
